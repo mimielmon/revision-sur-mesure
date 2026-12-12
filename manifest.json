@@ -1,0 +1,8 @@
+{
+  "name": "Révision sur mesure",
+  "short_name": "Révision",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdf6f9",
+  "theme_color": "#c2467b"
+}

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Révision sur mesure · importe tes cours</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#fdf6f9;--card:#fff;--tx:#3b2f55;--mut:#7a6d92;--ac:#c2467b;--ok:#2e9e6a;--ko:#d6454d;--bd:#ecd3e0;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1828;--card:#2a2339;--tx:#f0e9fa;--mut:#a89cc0;--ac:#ee7aa9;--ok:#4cc38a;--ko:#ff7a80;--bd:#43385a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1828;--card:#2a2339;--tx:#f0e9fa;--mut:#a89cc0;--ac:#ee7aa9;--ok:#4cc38a;--ko:#ff7a80;--bd:#43385a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip,button{font:inherit;color:var(--tx);background:var(--card);border:1.5px solid var(--bd);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.chip{padding:9px 13px;border-radius:99px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.go{display:block;width:100%;background:var(--ac);color:#fff;border-color:var(--ac);text-align:center;font-weight:700;margin-top:8px;border-radius:12px;padding:12px 14px;border:1.5px solid var(--ac)}
+.go.w{background:var(--card);color:var(--tx);border-color:var(--bd)}
+.opt{display:block;width:100%;margin:8px 0}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opt.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 18%,var(--card))}
+.opt.sel{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,var(--card))}
+.top{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:8px}
+.bar{height:6px;background:var(--bd);border-radius:9px;margin-bottom:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .25s}
+.tag{font-size:12px;font-weight:700;color:var(--ac);letter-spacing:.06em}
+.q{font-size:18px;font-weight:650;margin:6px 0 10px}
+.fb{margin-top:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ac) 10%,var(--card));font-size:15px}
+.row{display:flex;gap:8px}.row button{flex:1;text-align:center}
+.big{font-size:44px;font-weight:800;color:var(--ac);text-align:center;margin:4px 0}
+.card h3{margin:0 0 6px;font-size:17px}.card ul{margin:0;padding-left:20px}.card li{margin:5px 0}
+.mn{margin-top:10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--ac) 12%,var(--card));font-size:15px}
+.bl{background:var(--tx);color:transparent;border-radius:4px;padding:0 4px;cursor:pointer}.bl.on{background:transparent;color:var(--ac);font-weight:700}
+.mt .opt{font-size:14px;padding:10px;margin:6px 0}
+textarea{width:100%;min-height:110px;font:inherit;color:var(--tx);background:var(--bg);border:1.5px solid var(--bd);border-radius:10px;padding:10px}
+.fr{padding:10px 0;border-bottom:1px solid var(--bd)}.fr small{color:var(--mut)}
+.fr button{padding:7px 12px;margin-top:6px;font-size:14px}
+select{font:inherit;color:var(--tx);background:var(--card);border:1.5px solid var(--bd);border-radius:10px;padding:8px}
+.sm{font-size:13px;color:var(--mut)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const e=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eb=s=>e(s).replace(/&lt;b&gt;/g,'<b>').replace(/&lt;\/b&gt;/g,'</b>');
+const menu=`<button class="go w" id="hm3">Menu</button>`;
+
+const API_ENDPOINT = '/api/generate';
+
+let F=[],T={},D=[],L={},P=[],SQ=[],G=[],N={0:'Tout'},LS={};
+let st={ch:0,len:10,lv:2},running=false,ctl=null,tier='quick',msg='';
+
+/* ---------- Cours de démonstration ---------- */
+const DEMO_RES = {
+ sections:[
+  {
+   t:'La photosynthèse',
+   b:[
+    'Réalisée dans les <b>chloroplastes</b> des cellules végétales.',
+    'Transforme l’énergie lumineuse, le <b>CO2</b> et l’eau en <b>glucose</b> et en <b>dioxygène (O2)</b>.',
+    'Comprend la phase claire (dans les <b>thylakoïdes</b>) et le cycle de <b>Calvin</b>.'
+   ],
+   m:'Chloro-plaste = vert + plante (fabrique le sucre au soleil).'
+  },
+  {
+   t:'La respiration cellulaire',
+   b:[
+    'A lieu principalement dans les <b>mitochondries</b>.',
+    'Dégrade le glucose en présence d’<b>O2</b> pour produire de l’<b>ATP</b>.',
+    'Libère du <b>CO2</b> et de l’eau.'
+   ],
+   m:'Mito-chondrie = centrale électrique de la cellule.'
+  }
+ ],
+ q:[
+  {q:'Où se déroule principalement la respiration cellulaire ?',a:'Dans les mitochondries',w:['Dans les ribosomes','Dans le noyau','Dans la paroi cellulaire'],e:'Les mitochondries produisent l’essentiel de l’ATP cellulaire.'},
+  {q:'La photosynthèse produit du dioxygène (O2).',a:true,w:'vf',e:'L’eau est oxydée et libère de l’O2.'},
+  {q:'Quel sucre est produit lors de la photosynthèse ?',a:'Le glucose',w:null,e:'Le glucose sert d’énergie et de matière organique.'}
+ ],
+ p:[
+  ['Chloroplaste','Organite végétal siège de la photosynthèse'],
+  ['Mitochondrie','Organite producteur d’ATP par respiration'],
+  ['ATP','Molécule énergétique utilisée par la cellule'],
+  ['Cycle de Calvin','Ensemble de réactions fixant le carbone']
+ ],
+ s:[
+  {t:'Étapes simplifiées de l’utilisation du glucose',i:['Absorption du glucose','Glycolyse dans le cytoplasme','Cycle de Krebs dans la mitochondrie','Production d’ATP']}
+ ],
+ g:[
+  {n:'Éléments liés à la photosynthèse',i:['Chloroplaste','CO2','Lumière','Glucose']},
+  {n:'Éléments liés à la respiration',i:['Mitochondrie','ATP','Dioxygène','Pyruvate']}
+ ]
+};
+
+async function loadDemo(){
+ if(F.some(f=>f.name==='Biologie cellulaire (Démo)')){msg='Le cours démo est déjà chargé.';renderFiles();return}
+ const i=F.length;
+ T[i]=['Cours de démonstration sur la photosynthèse et la respiration cellulaire.'];
+ F.push({
+  name:'Biologie cellulaire (Démo)',
+  pages:4,
+  total:4,
+  n:1,
+  res:[DEMO_RES]
+ });
+ msg='Cours démo chargé : tu peux tester tous les modes immédiatement.';
+ await save();
+ home();
+}
+
+/* ---------- Stockage IndexedDB + repli localStorage ---------- */
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window))return reject(new Error('IndexedDB indisponible'));
+  const req=indexedDB.open('revision_sur_mesure_db',1);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   if(!db.objectStoreNames.contains('store'))db.createObjectStore('store');
+  };
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function idbGet(key){
+ try{
+  const db=await openDB();
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('store','readonly');
+   const r=tx.objectStore('store').get(key);
+   r.onsuccess=()=>resolve(r.result);
+   r.onerror=()=>reject(r.error);
+  });
+ }catch(x){return null}
+}
+async function idbSet(key,val){
+ try{
+  const db=await openDB();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('store','readwrite');
+   tx.objectStore('store').put(val,key);
+   tx.oncomplete=()=>resolve();
+   tx.onerror=()=>reject(tx.error);
+  });
+  return true;
+ }catch(x){return false}
+}
+async function loadState(){
+ const saved=await idbGet('app_state');
+ if(saved&&typeof saved==='object'){
+  F=Array.isArray(saved.F)?saved.F:[];
+  T=(saved.T&&typeof saved.T==='object')?saved.T:{};
+  LS=(saved.LS&&typeof saved.LS==='object')?saved.LS:{};
+  return;
+ }
+ try{
+  const raw=JSON.parse(localStorage.getItem('cours2')||'{}');
+  if(Array.isArray(raw.F))F=raw.F;
+  LS=JSON.parse(localStorage.getItem('lt2')||'{}')||{};
+ }catch(x){}
+}
+async function save(){
+ const ok=await idbSet('app_state',{F,T,LS});
+ if(!ok){
+  try{localStorage.setItem('cours2',JSON.stringify({F}))}
+  catch(x){msg='Stockage plein : le contenu ne sera pas gardé après fermeture.'}
+ }
+}
+async function sv(){
+ const ok=await idbSet('app_state',{F,T,LS});
+ if(!ok){try{localStorage.setItem('lt2',JSON.stringify(LS))}catch(x){}}
+}
+
+/* ---------- Lecture des fichiers ---------- */
+async function readFile(f){
+ if(/\.pdf$/i.test(f.name)){
+  if(typeof pdfjsLib==='undefined')throw new Error('Lecteur PDF indisponible.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,n=Math.min(pdf.numPages,150),out=[];
+  for(let i=1;i<=n;i++){const pg=await pdf.getPage(i),tc=await pg.getTextContent();out.push(tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' ').trim())}
+  return{pages:out,total:pdf.numPages};
+ }
+ const t=(await f.text()).replace(/\s+/g,' '),out=[];
+ for(let i=0;i<t.length&&out.length<150;i+=3000)out.push(t.slice(i,i+3000));
+ return{pages:out,total:out.length};
+}
+function chunk(pages){const o=[];let c='';pages.forEach(t=>{c+=t+'\n';if(c.length>9000){o.push(c);c=''}});if(c.trim().length>80)o.push(c);return o}
+async function addFiles(list){
+ for(const f of [...list]){
+  if(F.length>=10){msg='Maximum 10 fichiers.';break}
+  msg='Lecture de « '+f.name+' »…';renderFiles();
+  try{
+   const r=await readFile(f),ch=chunk(r.pages);
+   if(!ch.length){msg='« '+f.name+' » ne contient pas de texte lisible (PDF scanné ?).';continue}
+   const i=F.length;T[i]=ch;
+   F.push({name:f.name.replace(/\.[^.]+$/,''),pages:r.pages.length,total:r.total,n:ch.length,res:ch.map(()=>null)});
+   msg=r.total>150?'« '+f.name+' » : seules les 150 premières pages sont lues.':'';
+   await save();
+  }catch(x){msg='Impossible de lire « '+f.name+' » : '+(x.message||x)}
+ }
+ renderFiles();
+}
+
+/* ---------- Génération IA ---------- */
+const prompt=t=>`Tu es un tuteur qui prépare des révisions. À partir UNIQUEMENT du texte de cours ci-dessous, produis un objet JSON strict (aucun texte autour, pas de markdown) :
+{"sections":[{"t":"titre court","b":["3 à 8 points clés, mots importants entre <b></b>"],"m":"déclic ou moyen mnémotechnique court proposé, ou chaîne vide"}],
+"q":[{"q":"question","a":"bonne réponse","w":["3 mauvaises réponses plausibles"],"e":"explication courte"}],
+"p":[["terme","définition courte"]],
+"s":[{"t":"consigne","i":["éléments dans l'ordre correct"]}],
+"g":[{"n":"nom du groupe","i":["3 à 5 éléments appartenant au groupe"]}]}
+Règles : n'invente aucune information absente du texte. 1 à 3 sections. 6 à 8 questions mélangeant : QCM (w = 3 mauvaises réponses), vrai/faux (w = "vf" et a = true ou false) et questions courtes (w = null, a = réponse attendue). 6 à 8 paires dans "p". "s" et "g" seulement si le texte contient une vraie séquence ou classification, sinon []. Écris en français.
+TEXTE :
+${t}`;
+
+async function generateChunk(text, signal, modelTier){
+ if(typeof claude!=='undefined' && typeof claude.use==='function'){
+  const sm=await claude.use('sample');
+  if(sm)return await sm.json(prompt(text),{signal,modelTier});
+ }
+ const res=await fetch(API_ENDPOINT,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  signal,
+  body:JSON.stringify({prompt:prompt(text),text,tier:modelTier})
+ });
+ if(res.status===429){const err=new Error('Rate limit');err.code='rate_limited';throw err}
+ if(!res.ok)throw new Error('HTTP '+res.status);
+ const data=await res.json();
+ if(data&&typeof data==='object'&&!data.error){
+  if(typeof data.json==='string')return JSON.parse(data.json);
+  if(typeof data.text==='string'){
+   const clean=data.text.trim().replace(/^```json\s*/i,'').replace(/^```\s*/i,'').replace(/\s*```$/,'');
+   return JSON.parse(clean);
+  }
+  return data;
+ }
+ throw new Error(data&&data.error||'Réponse IA invalide');
+}
+
+async function gen(idx){
+ const tasks=[];
+ idx.forEach(fi=>{
+  if(!T[fi]){msg='Réimporte le fichier « '+F[fi].name+' » pour compléter sa génération.';return}
+  F[fi].res.forEach((r,ci)=>{if(!r)tasks.push([fi,ci])});
+ });
+ if(!tasks.length){renderFiles();return}
+ running=true;ctl=new AbortController();let fail=0;msg='';
+ const w=async()=>{
+  while(running&&tasks.length){
+   const[fi,ci]=tasks.shift();
+   try{
+    const r=await generateChunk(T[fi][ci],ctl.signal,tier);
+    if(r&&typeof r==='object')F[fi].res[ci]=r;else fail++;
+   }catch(x){
+    fail++;
+    if(x&&(x.code==='not_granted'||x.code==='rate_limited'||x.name==='AbortError')){
+     running=false;
+     msg=x.code==='rate_limited'?'Trop de demandes : réessaie dans un moment.':(x.name==='AbortError'?'Génération arrêtée.':'Autorisation refusée.');
+    }
+   }
+   await save();renderFiles();
+  }
+ };
+ await Promise.all([w(),w()]);
+ running=false;
+ if(!msg&&fail)msg=fail+' partie(s) ont échoué : vérifie votre route '+API_ENDPOINT+' ou relance « Générer ».';
+ renderFiles();
+}
+
+/* ---------- Construction des données ---------- */
+function build(){
+ D=[];L={};P=[];SQ=[];G=[];N={0:'Tout'};
+ F.forEach((f,fi)=>{const c=fi+1;N[c]=e(f.name.length>30?f.name.slice(0,28)+'…':f.name);L[c]=[];
+  (f.res||[]).forEach(r=>{if(!r||typeof r!=='object')return;
+   (r.sections||[]).forEach(s=>{if(s&&s.t&&Array.isArray(s.b)&&s.b.length)L[c].push([e(s.t),s.b.map(eb),e(s.m||'')])});
+   (r.q||[]).forEach(x=>{if(!x||!x.q||x.a==null)return;const w=x.w;
+    if(w==='vf')D.push([c,e(x.q),x.a===true||/^(vrai|true)$/i.test(String(x.a)),'vf',e(x.e)]);
+    else if(Array.isArray(w)&&w.length>=2)D.push([c,e(x.q),e(x.a),w.filter(y=>String(y)!==String(x.a)).map(e),e(x.e)]);
+    else if(w==null)D.push([c,e(x.q),e(x.a),null,e(x.e)])});
+   (r.p||[]).forEach(x=>{if(Array.isArray(x)&&x[0]&&x[1])P.push([c,e(x[0]),e(x[1])])});
+   (r.s||[]).forEach(x=>{if(x&&x.t&&Array.isArray(x.i)&&x.i.length>=3)SQ.push([c,e(x.t),x.i.map(e)])});
+   (r.g||[]).forEach(x=>{if(x&&x.n&&Array.isArray(x.i)&&x.i.length>=3)G.push([c,c,e(x.n),x.i.map(e)])})});
+ });
+}
+const chaps=()=>F.map((f,i)=>i+1).filter(c=>L[c]&&(L[c].length||D.some(d=>d[0]==c)||P.some(p=>p[0]==c)));
+const qpool=()=>D.filter(d=>(!st.ch||d[0]==st.ch)&&(st.lv==2||(st.lv==1)==(d[3]!==null)));
+const chipsOf=(id,k)=>`<div class="chips" id="${id}">${[0,...chaps()].map(c=>`<button class="chip ${k==c?'on':''}" data-k="${c}">${N[c]}</button>`).join('')}</div>`;
+const need=(arr,t)=>{if(arr.length)return true;app.innerHTML=`<div class="card"><p>${t||'Pas assez de contenu généré pour ce mode. Génère plus de parties ou choisis un autre cours.'}</p>${menu}</div>`;$('#hm3').onclick=home;return false};
+
+/* ---------- Accueil ---------- */
+function renderFiles(){
+ const el=$('#fl');if(!el)return;
+ el.innerHTML=(F.length?F.map((f,i)=>{const d=f.res.filter(Boolean).length;
+  return `<div class="fr"><b>${e(f.name)}</b><br><small>${f.pages} p.${f.total>f.pages?' (sur '+f.total+')':''} · ${f.n} parties · ${d}/${f.n} générées</small><br>${running?'':`<button data-g="${i}">${d?(d<f.n?'Reprendre':'Regénérer'):'Générer'} (${d<f.n?f.n-d:f.n} appels)</button> <button data-x="${i}">Retirer</button>`}</div>`}).join(''):'<p class="sub">Aucun fichier pour l’instant.</p>')
+  +(F.length?(running?`<button class="go w" data-stop="1">⏹ Arrêter la génération</button>`:`<button class="go" data-all="1">Tout générer</button><div class="sm" style="margin-top:8px">Qualité : <select id="tr"><option value="quick" ${tier=='quick'?'selected':''}>rapide</option><option value="default" ${tier!='quick'?'selected':''}>précise (plus lente)</option></select></div>`):'');
+ $('#nt').textContent=msg;
+}
+function home(){
+ build();const ok=D.length||chaps().length,qn=qpool().length;
+ app.innerHTML=`<h1>Révision sur mesure</h1><p class="sub">Importe tes cours (10 fichiers max, 150 pages max chacun) pour en tirer fiches, questions et exercices, uniquement à partir de ton texte.</p>
+ <div class="card"><b>1. Tes cours</b><div id="fl"></div><label class="go w" style="cursor:pointer">+ Ajouter des fichiers (PDF, TXT, MD)<input id="fi" type="file" multiple accept=".pdf,.txt,.md,application/pdf,text/plain" hidden></label><button class="go w" id="demo">+ Charger un cours démo</button><div id="nt" class="sm" style="margin-top:8px"></div><p class="sm">Le texte de tes fichiers est envoyé à votre service IA (${e(API_ENDPOINT)}) pour générer le contenu, et le résultat est sauvegardé localement dans votre navigateur.</p></div>
+ ${ok?`<div class="card"><b>2. Réviser</b><div class="sm">Chapitre</div>${chipsOf('ch',st.ch)}
+ <div class="sm">Difficulté</div><div class="chips" id="lv">${[1,2,3].map(k=>`<button class="chip ${st.lv==k?'on':''}" data-k="${k}">${['','🟢 Facile','🟡 Moyen','🔴 Difficile'][k]}</button>`).join('')}</div>
+ <p class="sm" style="margin:-6px 0 12px">Facile : QCM, indices, peu de trous. Moyen : mélangé. Difficile : questions courtes, tout à retrouver.</p>
+ <button class="go" id="learn">📖 Apprendre (fiches)</button>
+ <b style="display:block;margin:14px 0 4px">Pour vraiment retenir</b>
+ ${[['m1','🃏 Cartes mémoire (répétition espacée)'],['m2','🕳️ Textes à trous'],['m3','✍️ Écrire de mémoire'],['m4','🔗 Associer'],['m5','⚡ Déclics (mnémos)'],['m6','🔢 Remettre dans l’ordre'],['m7','🚫 Trouver l’intrus'],['m8','⏱️ Défi chrono']].map(x=>`<button class="go w" id="${x[0]}">${x[1]}</button>`).join('')}
+ <b style="display:block;margin:14px 0 4px">Quiz</b><div class="sm">Nombre de questions (${qn} disponibles)</div>
+ <div class="chips" id="ln">${[...Array(Math.floor(qn/10)).keys()].map(i=>(i+1)*10).filter(k=>k<qn).concat([0]).map(k=>`<button class="chip ${st.len==k||(k==0&&st.len>=qn)?'on':''}" data-k="${k}">${k||'Toutes ('+qn+')'}</button>`).join('')}</div>
+ <button class="go w" id="start">🎯 Lancer le quiz</button></div>`:''}`;
+ renderFiles();
+ $('#fi').onchange=async ev=>{await addFiles(ev.target.files);home()};
+ $('#demo').onclick=loadDemo;
+ $('#fl').onclick=async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.g!=null){await gen([+b.dataset.g]);home()}
+  else if(b.dataset.all){await gen(F.map((f,i)=>i));home()}
+  else if(b.dataset.stop){running=false;ctl&&ctl.abort()}
+  else if(b.dataset.x!=null){const i=+b.dataset.x;F.splice(i,1);const t={};Object.keys(T).forEach(k=>{k=+k;if(k<i)t[k]=T[k];else if(k>i)t[k-1]=T[k]});T=t;await save();st.ch=0;home()}};
+ $('#fl').onchange=ev=>{if(ev.target.id==='tr')tier=ev.target.value};
+ if(!ok)return;
+ $('#ch').onclick=ev=>{if(ev.target.dataset.k!=null){st.ch=+ev.target.dataset.k;home()}};
+ $('#lv').onclick=ev=>{if(ev.target.dataset.k){st.lv=+ev.target.dataset.k;home()}};
+ $('#ln').onclick=ev=>{if(ev.target.dataset.k!=null){st.len=+ev.target.dataset.k;home()}};
+ $('#learn').onclick=()=>learn(st.ch||chaps()[0]);
+ $('#m1').onclick=cards;$('#m2').onclick=()=>cloze(st.ch||chaps()[0]);$('#m3').onclick=blurt;$('#m4').onclick=match;$('#m5').onclick=astuce;$('#m6').onclick=order;$('#m7').onclick=odd;$('#m8').onclick=blitz;
+ $('#start').onclick=()=>start(qpool(),st.len);
+}
+
+/* ---------- Quiz ---------- */
+let qz={};
+function start(pool,len){if(!need(pool,'Aucune question pour ce chapitre et ce niveau.'))return;let d=sh(pool);if(len)d=d.slice(0,len);qz={deck:d,i:0,score:0,streak:0,best:0,miss:[]};q()}
+function q(){
+ if(qz.i>=qz.deck.length)return qend();
+ const [c,t,a,w,ex]=qz.deck[qz.i],p=qz.i/qz.deck.length*100;let body='';
+ if(w===null)body=`<button class="go" id="rev">Voir la réponse</button>`;
+ else{const o=w==='vf'?[['Vrai',a===true],['Faux',a===false]]:sh([[a,1],...w.map(x=>[x,0])]);body=o.map(x=>`<button class="opt" data-ok="${x[1]?1:0}">${x[0]}</button>`).join('')}
+ app.innerHTML=`<div class="top"><span>${qz.i+1} / ${qz.deck.length}</span><span>Score ${qz.score} · Série ${qz.streak}</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="card"><div class="tag">${N[c]} · ${w===null?'QUESTION COURTE':w==='vf'?'VRAI OU FAUX':'QCM'}</div><div class="q">${t}</div><div id="b">${body}</div><div id="f"></div></div>`;
+ if(w===null)$('#rev').onclick=()=>{$('#b').innerHTML='';$('#f').innerHTML=`<div class="fb"><b>Réponse :</b> ${a}${ex?'<br><small>'+ex+'</small>':''}</div><div class="row" style="margin-top:10px"><button id="y">✓ Je savais</button><button id="n">✗ À revoir</button></div>`;$('#y').onclick=()=>res(1);$('#n').onclick=()=>res(0)};
+ else $('#b').onclick=ev=>{const b=ev.target.closest('.opt');if(!b||b.disabled)return;const g=b.dataset.ok==='1';
+  document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.ok==='1')x.classList.add('ok')});if(!g)b.classList.add('ko');
+  $('#f').innerHTML=`<div class="fb"><b>${g?'Bien joué !':'Raté.'}</b> ${ex||''}</div><button class="go" id="nx">Suivant</button>`;$('#nx').onclick=()=>res(g,1);tally(g)};
+}
+function tally(g){if(g){qz.score++;qz.streak++;qz.best=Math.max(qz.best,qz.streak)}else{qz.streak=0;qz.miss.push(qz.deck[qz.i])}}
+function res(g,d){if(!d)tally(g);qz.i++;q()}
+function qend(){const n=qz.deck.length;
+ app.innerHTML=`<h1>Terminé !</h1><div class="card"><div class="big">${qz.score} / ${n}</div><p class="sub" style="text-align:center">${Math.round(qz.score/n*100)}% · meilleure série : ${qz.best}</p>${qz.miss.length?`<button class="go" id="rp">Rejouer mes ${qz.miss.length} erreur${qz.miss.length>1?'s':''}</button>`:'<p style="text-align:center"><b>Sans faute, bravo !</b></p>'}${menu}</div>`;
+ if(qz.miss.length)$('#rp').onclick=()=>start(qz.miss.slice(),0);$('#hm3').onclick=home}
+
+/* ---------- Fiches et trous ---------- */
+function tabs(id,c){return `<div class="chips" id="${id}">${chaps().map(k=>`<button class="chip ${c==k?'on':''}" data-k="${k}">${N[k]}</button>`).join('')}</div>`}
+function learn(c){
+ if(!need(L[c]||[],'Pas encore de fiche pour ce cours : génère-le d’abord.'))return;
+ app.innerHTML=`<h1>📖 Apprendre</h1>${tabs('lt',c)}${L[c].map(s=>`<div class="card"><h3>${s[0]}</h3><ul>${s[1].map(b=>`<li>${b}</li>`).join('')}</ul>${s[2]?`<div class="mn">⚡ Déclic : ${s[2]}</div>`:''}</div>`).join('')}<button class="go" id="tt">🎯 Me tester sur ce chapitre</button>${menu}`;
+ $('#lt').onclick=ev=>{if(ev.target.dataset.k){learn(+ev.target.dataset.k);scrollTo(0,0)}};
+ $('#tt').onclick=()=>{st.ch=c;start(D.filter(d=>d[0]==c),10)};$('#hm3').onclick=home}
+let hn=0;
+function hide(b){const v=st.lv;let s=b.replace(/<b>(.*?)<\/b>/g,(m,t)=>(v==1&&hn++%2)?`<b>${t}</b>`:`<span class="bl">${t}</span>`);
+ if(v==3)s=s.split(/(<span class="bl">.*?<\/span>)/).map((x,i)=>i%2?x:x.replace(/\d+(?:[\/–,.]\d+)*/g,'<span class="bl">$&</span>')).join('');return s}
+function cloze(c){
+ if(!need(L[c]||[],'Pas encore de fiche pour ce cours : génère-le d’abord.'))return;
+ app.innerHTML=`<h1>🕳️ Textes à trous</h1><p class="sub">Les mots clés sont cachés. Essaie de les retrouver, puis touche-les pour vérifier.</p>${tabs('lt',c)}${L[c].map(s=>`<div class="card"><h3>${s[0]}</h3><ul>${s[1].map(b=>`<li>${hide(b)}</li>`).join('')}</ul>${s[2]?`<div class="mn ${st.lv>1?'bl':''}" style="display:block">⚡ Déclic : ${s[2]}</div>`:''}</div>`).join('')}${menu}`;
+ $('#lt').onclick=ev=>{if(ev.target.dataset.k){cloze(+ev.target.dataset.k);scrollTo(0,0)}};
+ app.onclick=ev=>{const b=ev.target.closest('.bl');if(b)b.classList.toggle('on')};
+ $('#hm3').onclick=()=>{app.onclick=null;home()}}
+function blurt(){
+ const S=sh(st.ch?(L[st.ch]||[]):Object.values(L).flat());if(!need(S))return;let i=0,m=0;
+ const show=()=>{
+  if(i>=S.length){app.innerHTML=`<h1>Terminé</h1><div class="card"><p>${S.length-m} fiche(s) sues sur ${S.length}.</p><button class="go" id="a">Recommencer</button>${menu}</div>`;$('#a').onclick=blurt;$('#hm3').onclick=home;return}
+  const s=S[i];
+  app.innerHTML=`<div class="top"><span>${i+1} / ${S.length}</span></div><div class="card"><div class="tag">ÉCRIS TOUT CE QUE TU SAIS SUR</div><div class="q">${s[0]}</div><textarea id="t" placeholder="Sans regarder tes notes…"></textarea>${st.lv==1?`<p class="sub">Indice : ${[...s[1].join('').matchAll(/<b>(.*?)<\/b>/g)].map(x=>x[1]).join(' · ')}</p>`:''}<div id="f"><button class="go" id="r">Comparer avec le cours</button></div></div>`;
+  $('#r').onclick=()=>{$('#t').disabled=true;$('#f').innerHTML=`<div class="fb"><ul style="padding-left:18px;margin:0">${s[1].map(b=>`<li>${b}</li>`).join('')}</ul>${s[2]?`<div class="mn">⚡ Déclic : ${s[2]}</div>`:''}</div><p class="sub">As-tu retrouvé l’essentiel ?</p><div class="row"><button id="n">✗ Pas assez</button><button id="y">✓ Oui</button></div>`;
+   $('#y').onclick=()=>{i++;show()};$('#n').onclick=()=>{m++;S.push(s);i++;show()}};
+ };show()}
+
+/* ---------- Cartes, association, déclics ---------- */
+const key=p=>p[0]+'|'+p[1];
+const pairs=()=>P.filter(p=>!st.ch||p[0]==st.ch);
+function cards(){
+ const pool=pairs();if(!need(pool))return;const deck=sh(pool).sort((a,b)=>(LS[key(a)]||0)-(LS[key(b)]||0)).slice(0,15);let i=0;
+ const show=()=>{const ok=pool.filter(p=>(LS[key(p)]||0)>=3).length;
+  if(i>=deck.length){app.innerHTML=`<h1>Séance finie</h1><div class="card"><p>Cartes bien ancrées : <b>${ok} / ${pool.length}</b></p><p class="sub">Les cartes ratées reviennent en premier la prochaine fois. Refais-en une demain.</p><button class="go" id="a">Nouvelle séance</button>${menu}</div>`;$('#a').onclick=cards;$('#hm3').onclick=home;return}
+  const p=deck[i],f=st.lv==3?true:st.lv==1?false:Math.random()<.5,A=f?p[2]:p[1],B=f?p[1]:p[2];
+  app.innerHTML=`<div class="top"><span>Carte ${i+1} / ${deck.length}</span><span>Ancrées ${ok} / ${pool.length}</span></div><div class="bar"><i style="width:${i/deck.length*100}%"></i></div><div class="card"><div class="tag">${N[p[0]]}</div><div class="q" style="font-size:22px;text-align:center;padding:22px 0">${A}</div><p class="sub" style="text-align:center">Dis la réponse à voix haute avant de retourner</p><div id="f"><button class="go" id="r">Retourner</button></div></div>`;
+  $('#r').onclick=()=>{$('#f').innerHTML=`<div class="fb" style="font-size:19px;text-align:center">${B}</div><div class="row" style="margin-top:10px"><button id="n">✗ Raté</button><button id="y">✓ Su</button></div>`;
+   $('#y').onclick=async()=>{LS[key(p)]=Math.min(4,(LS[key(p)]||0)+1);await sv();i++;show()};$('#n').onclick=async()=>{LS[key(p)]=0;await sv();i++;show()}};
+ };show()}
+function match(){
+ const nb=[0,4,6,8][st.lv],pool=pairs();if(pool.length<2)return need([]);
+ const ps=sh(pool).slice(0,nb),R=sh(ps.map((p,i)=>i));let sel=null,err=0,left=ps.length;
+ app.innerHTML=`<h1>🔗 Associer</h1><p class="sub">Touche un terme, puis sa définition.</p><div class="row mt" style="align-items:flex-start"><div style="flex:1" id="A">${ps.map((p,i)=>`<button class="opt" data-i="${i}">${p[1]}</button>`).join('')}</div><div style="flex:1" id="B">${R.map(i=>`<button class="opt" data-i="${i}">${ps[i][2]}</button>`).join('')}</div></div><div id="m"></div>`;
+ $('#A').onclick=ev=>{const b=ev.target.closest('.opt');if(!b||b.disabled)return;if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel')};
+ $('#B').onclick=ev=>{const b=ev.target.closest('.opt');if(!b||b.disabled||!sel)return;
+  if(b.dataset.i===sel.dataset.i){[b,sel].forEach(x=>{x.disabled=true;x.classList.remove('sel');x.classList.add('ok')});sel=null;
+   if(!--left){$('#m').innerHTML=`<div class="card"><b>${err?err+' erreur'+(err>1?'s':''):'Sans faute !'}</b><button class="go" id="a">Encore</button>${menu}</div>`;$('#a').onclick=match;$('#hm3').onclick=home}
+  }else{err++;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),500)}}}
+function astuce(){
+ const A=[];Object.keys(L).forEach(c=>{if(!st.ch||c==st.ch)L[c].forEach(s=>{if(s[2])A.push([c,s[0],s[2]])})});if(!need(A,'Aucun déclic dans ce contenu.'))return;
+ const d=sh(A);let i=0,ok=0;
+ const show=()=>{
+  if(i>=d.length){app.innerHTML=`<h1>Fini</h1><div class="card"><p>${ok} déclic(s) su(s) sur ${d.length}.</p><button class="go" id="a">Recommencer</button>${menu}</div>`;$('#a').onclick=astuce;$('#hm3').onclick=home;return}
+  const p=d[i],f=st.lv==3?true:st.lv==1?false:Math.random()<.5,Q=f?'⚡ '+p[2]:p[1],R=f?p[1]:'⚡ '+p[2];
+  app.innerHTML=`<div class="top"><span>${i+1} / ${d.length}</span></div><div class="card"><div class="tag">${N[p[0]]} · ${f?'À QUOI SERT CE DÉCLIC ?':'RETROUVE LE DÉCLIC'}</div><div class="q" style="padding:14px 0">${Q}</div><div id="f"><button class="go" id="r">Voir la réponse</button></div></div>`;
+  $('#r').onclick=()=>{$('#f').innerHTML=`<div class="fb" style="font-size:17px">${R}</div><div class="row" style="margin-top:10px"><button id="n">✗ Raté</button><button id="y">✓ Su</button></div>`;$('#y').onclick=()=>{ok++;i++;show()};$('#n').onclick=()=>{i++;show()}};
+ };show()}
+
+/* ---------- Ordre, intrus, chrono ---------- */
+function order(){
+ const S=sh(SQ.filter(s=>!st.ch||s[0]==st.ch));if(!need(S,'Aucune séquence trouvée dans ce contenu (le cours n’en contient peut-être pas).'))return;let i=0,tot=0;
+ const show=()=>{
+  if(i>=S.length){app.innerHTML=`<h1>Fini</h1><div class="card"><p>${tot} erreur(s) au total.</p><button class="go" id="a">Recommencer</button>${menu}</div>`;$('#a').onclick=order;$('#hm3').onclick=home;return}
+  const s=S[i],n=s[2].length;let k=0;
+  app.innerHTML=`<div class="top"><span>${i+1} / ${S.length}</span></div><div class="card"><div class="tag">${N[s[0]]} · REMETS DANS L’ORDRE</div><div class="q">${s[1]}</div><p class="sub">Touche les éléments dans le bon ordre.</p><div id="o">${sh(s[2].map((t,j)=>[t,j])).map(x=>`<button class="opt" data-j="${x[1]}">${x[0]}</button>`).join('')}</div><div id="f"></div></div>`;
+  $('#o').onclick=ev=>{const b=ev.target.closest('.opt');if(!b||b.disabled)return;
+   if(+b.dataset.j===k){b.disabled=true;b.classList.add('ok');b.innerHTML=(k+1)+'. '+b.innerHTML;k++;if(k==n){$('#f').innerHTML=`<button class="go" id="nx">Suivant</button>`;$('#nx').onclick=()=>{i++;show()}}}
+   else{tot++;b.classList.add('ko');setTimeout(()=>b.classList.remove('ko'),400)}};
+ };show()}
+function odd(){
+ const nA=st.lv+1,N10=10;let i=0,sc=0;
+ const A=G.filter(g=>g[3].length>=nA&&(!st.ch||g[1]==st.ch)&&G.some(h=>h!==g&&h[0]==g[0]));
+ if(!need(A,'Pas assez de groupes (classifications) trouvés dans ce contenu pour ce niveau.'))return;
+ const show=()=>{
+  if(i>=N10){app.innerHTML=`<h1>Terminé</h1><div class="card"><div class="big">${sc} / ${N10}</div><button class="go" id="a">Rejouer</button>${menu}</div>`;$('#a').onclick=odd;$('#hm3').onclick=home;return}
+  const ga=A[Math.random()*A.length|0];
+  const O=G.filter(h=>h!==ga&&h[0]==ga[0]).flatMap(h=>h[3].filter(x=>!ga[3].includes(x)).map(x=>[x,h[2]]));
+  if(!O.length){i++;return show()}
+  const b=O[Math.random()*O.length|0],o=sh([...sh(ga[3]).slice(0,nA).map(x=>[x,0]),[b[0],1]]);
+  app.innerHTML=`<div class="top"><span>${i+1} / ${N10}</span><span>Score ${sc}</span></div><div class="bar"><i style="width:${i/N10*100}%"></i></div><div class="card"><div class="tag">TROUVE L’INTRUS</div><div class="q">Lequel n’appartient pas à : ${ga[2]} ?</div><div id="b">${o.map(x=>`<button class="opt" data-ok="${x[1]}">${x[0]}</button>`).join('')}</div><div id="f"></div></div>`;
+  $('#b').onclick=ev=>{const t=ev.target.closest('.opt');if(!t||t.disabled)return;document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.ok==='1')x.classList.add('ok')});
+   const g=t.dataset.ok==='1';if(g)sc++;else t.classList.add('ko');
+   $('#f').innerHTML=`<div class="fb"><b>${g?'Bien joué !':'Raté.'}</b> « ${b[0]} » relève de : ${b[1]}.</div><button class="go" id="nx">Suivant</button>`;$('#nx').onclick=()=>{i++;show()}};
+ };show()}
+let tm=null;
+function blitz(){
+ clearInterval(tm);
+ const base=sh(D.filter(d=>(!st.ch||d[0]==st.ch)&&d[3]!==null));if(!need(base))return;
+ let left=[0,90,60,45][st.lv],sc=0,n=0,i=0,lock=false,done=false;const miss=[];
+ const fin=()=>{if(done)return;done=true;clearInterval(tm);
+  app.innerHTML=`<h1>Temps écoulé !</h1><div class="card"><div class="big">${sc} / ${n}</div><p class="sub" style="text-align:center">bonnes réponses</p>${miss.length?'<b>À revoir</b><ul>'+miss.slice(0,8).map(m=>`<li>${m[0]} → <b>${m[1]}</b></li>`).join('')+'</ul>':''}<button class="go" id="a">Rejouer</button>${menu}</div>`;$('#a').onclick=blitz;$('#hm3').onclick=home};
+ const show=()=>{if(done)return;if(i>=base.length)return fin();
+  const [c,t,a,w]=base[i++];lock=false;const o=w==='vf'?[['Vrai',a===true],['Faux',a===false]]:sh([[a,1],...w.map(x=>[x,0])]);
+  app.innerHTML=`<div class="top"><span>⏱️ <b id="tm">${left}</b> s</span><span>Score ${sc}</span></div><div class="card"><div class="tag">${N[c]}</div><div class="q">${t}</div><div id="b">${o.map(x=>`<button class="opt" data-ok="${x[1]?1:0}">${x[0]}</button>`).join('')}</div></div>`;
+  $('#b').onclick=ev=>{const b=ev.target.closest('.opt');if(!b||lock)return;lock=true;n++;const g=b.dataset.ok==='1';
+   if(g)sc++;else miss.push([t,w==='vf'?(a?'Vrai':'Faux'):a]);b.classList.add(g?'ok':'ko');setTimeout(show,g?250:600)}};
+ tm=setInterval(()=>{left--;const x=$('#tm');if(!x){clearInterval(tm);return}x.textContent=left;if(left<=0)fin()},1000);show()}
+
+(async()=>{await loadState();home()})();
+</script>
+</body>
+</html>
